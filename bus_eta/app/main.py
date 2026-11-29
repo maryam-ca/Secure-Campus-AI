@@ -5,7 +5,7 @@ SecureCampus Bus ETA job. Runs standalone:
 
 or via Docker (see ../Dockerfile / ../docker-compose.yml). Polls the
 single campus bus's live location every POLL_INTERVAL_SECONDS and sends
-the ~10-minute-away notification to each affected student, once per
+the ~1-minute-away notification to each affected student, once per
 trip (see app/service.py for the dedup logic).
 """
 

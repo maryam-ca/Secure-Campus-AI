@@ -2,11 +2,11 @@
 One polling cycle of the bus ETA job: read the driver's live location,
 and for every student assigned to this bus with a registered stop,
 compute ETA and send ONE in-app alert per trip: "Head to your stop", when the
-bus is about ALERT_THRESHOLD_MINUTES (10) away.
+bus is about ALERT_THRESHOLD_MINUTES (1) away.
 
 It is sent at most once per student per trip (dedupe field `alertFinalTripId`
 on the busAssignments doc; the legacy `lastAlertTripId` is still honoured).
-If the first reading for a student is already inside the 10-minute window
+If the first reading for a student is already inside the 1-minute window
 (e.g. the driver started the trip late), the alert is sent at once.
 """
 
@@ -52,7 +52,7 @@ def is_stale(updated_at_ms: float | None, now_ms: float, limit_seconds: float) -
 
 
 def decide_alert(eta_minutes: float, final_sent: bool, final_threshold: float) -> str | None:
-    """Which alert (if any) to send now: the single 10-minute alert, once.
+    """Which alert (if any) to send now: the single "bus is near" alert, once.
     Pure function so it can be unit tested without Firebase."""
     if final_sent:
         return None

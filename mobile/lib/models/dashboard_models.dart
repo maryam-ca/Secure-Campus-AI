@@ -18,7 +18,7 @@ class BusAssignmentModel {
   static const staleAfter = Duration(minutes: 3);
 
   /// Same threshold the service uses for its one alert.
-  static const headOutMinutes = 10;
+  static const headOutMinutes = 1;
 
   final String busId;
   final String stopId;

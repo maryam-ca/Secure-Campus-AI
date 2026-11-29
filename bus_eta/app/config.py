@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     BUS_ID: str = "BUS-001"
     POLL_INTERVAL_SECONDS: float = 20.0
     # One alert per trip: "head to your stop" when the bus is this many minutes away.
-    ALERT_THRESHOLD_MINUTES: float = 10.0
+    ALERT_THRESHOLD_MINUTES: float = 1.0
     # Assumed average bus speed. ETA = distance / this speed. The distance is the
     # real road distance (OSRM) or, if routing is off or fails, the straight line.
     AVG_BUS_SPEED_KMH: float = 25.0

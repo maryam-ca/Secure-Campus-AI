@@ -74,13 +74,13 @@ void main() {
       expect(info(_bus(eta: 12, age: const Duration(minutes: 2))).level, BusTripLevel.onTheWay);
     });
 
-    test('wording follows the single 10 minute alert', () {
+    test('wording follows the single 1 minute alert', () {
       expect(info(_bus(eta: 35)).level, BusTripLevel.onTheWay);
       expect(info(_bus(eta: 35)).text, 'On its way - about 35 min from your stop.');
       expect(info(_bus(eta: 20)).level, BusTripLevel.onTheWay); // no 20-minute stage any more
       expect(info(_bus(eta: 15)).text, 'On its way - about 15 min from your stop.');
-      expect(info(_bus(eta: 10)).level, BusTripLevel.headOut);
-      expect(info(_bus(eta: 8)).text, 'About 8 min from your stop - head to your pickup point now.');
+      expect(info(_bus(eta: 2)).level, BusTripLevel.onTheWay);
+      expect(info(_bus(eta: 8)).text, 'On its way - about 8 min from your stop.');
       expect(info(_bus(eta: 1)).text, 'Your bus is arriving now.');
     });
   });
@@ -150,7 +150,7 @@ void main() {
         _overrides(
           loans: [_loan('Old', dueInDays: -3), _loan('Soon', dueInDays: 1), _loan('Later', dueInDays: 9)],
           notes: [_note('1'), _note('2'), _note('3', read: true)],
-          bus: _bus(eta: 8),
+          bus: _bus(eta: 1),
         ),
       );
 
@@ -158,7 +158,7 @@ void main() {
       expect(find.text('1 book is overdue - please return it'), findsOneWidget);
       expect(find.text('1 book due within 2 days'), findsOneWidget);
       expect(find.text('2 unread alerts'), findsOneWidget);
-      expect(find.textContaining('Bus: About 8 min'), findsOneWidget);
+      expect(find.textContaining('Bus: Your bus is arriving now'), findsOneWidget);
       expect(find.textContaining('All clear'), findsNothing);
       expect(find.text('1 overdue'), findsOneWidget); // note under "Books issued"
     });

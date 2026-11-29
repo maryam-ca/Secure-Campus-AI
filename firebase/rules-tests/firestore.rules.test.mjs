@@ -36,7 +36,11 @@ beforeEach(async () => {
     await user('stu1', 'student');
     await user('stu2', 'student');
 
-    await setDoc(doc(db, 'books', 'B1'), { title: 'Algorithms', available: true, locked: false });
+    // the registered student a found-card report must match
+    await setDoc(doc(db, 'registrationNumbers', 'FA23-BSE-001'), { studentUid: 'stu1' });
+    await setDoc(doc(db, 'students', 'stu1'), { name: 'Ayesha Khan', registrationNumber: 'FA23-BSE-001' });
+
+    await setDoc(doc(db, 'books', 'B1'),{ title: 'Algorithms', available: true, locked: false });
     await setDoc(doc(db, 'books', 'B2'), { title: 'Networks', available: true, locked: true, lockReason: 'in safe' });
     await setDoc(doc(db, 'libraryIssues', 'issue-stu1'), { studentId: 'stu1', bookId: 'B3', returned: false });
     await setDoc(doc(db, 'libraryIssues', 'issue-stu2'), { studentId: 'stu2', bookId: 'B4', returned: false });
@@ -199,6 +203,15 @@ test('anyone signed in can file an OPEN report with a name and number; nothing e
   await assertFails(addDoc(collection(finder, 'lostCardReports'), foundReport({ status: 'RESOLVED' })));
   await assertFails(addDoc(collection(finder, 'lostCardReports'), foundReport({ notified: true })));
   await assertFails(addDoc(collection(env.unauthenticatedContext().firestore(), 'lostCardReports'), foundReport()));
+});
+
+test('a report is accepted only when name and registration number belong to the same registered student', async () => {
+  const finder = env.authenticatedContext('finder1').firestore();
+  const add = (over) => addDoc(collection(finder, 'lostCardReports'), foundReport(over));
+  await assertSucceeds(add({ studentName: 'ayesha KHAN' })); // any letter case
+  await assertFails(add({ studentName: 'Sara Ali' }));
+  await assertFails(add({ studentName: 'Ayesha' })); // the full name is needed
+  await assertFails(add({ registrationNumber: 'XX99-ZZZ-999' }));
 });
 
 test('Admin and Security read reports; only Admin resolves or deletes; students and finders cannot read', async () => {

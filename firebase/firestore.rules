@@ -110,11 +110,22 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------
     // lostCardReports - anyone signed in (including an anonymous-auth
-    // "finder" session) may submit a report, but only as a new OPEN one with
-    // a name and registration number. Admin reads, notifies the student and
-    // resolves (only Admin may update or delete). Security may read, so they
-    // see the report and then see it marked Resolved - they cannot change it.
+    // "finder" session) may submit a report, but only as a new OPEN one whose
+    // name and registration number both belong to the same student Admin has
+    // registered (full name, any letter case). Admin reads, notifies the
+    // student and resolves (only Admin may update or delete). Security may
+    // read, so they see the report and then see it marked Resolved - they
+    // cannot change it.
     // ---------------------------------------------------------------
+
+    // The finder cannot read student records; the rules look them up here.
+    function matchesRegisteredStudent(report) {
+      let regPath = /databases/$(database)/documents/registrationNumbers/$(report.registrationNumber);
+      return exists(regPath)
+        && get(/databases/$(database)/documents/students/$(get(regPath).data.studentUid)).data.name.trim().lower()
+           == report.studentName.lower();
+    }
+
     match /lostCardReports/{reportId} {
       allow create: if isSignedIn()
                     && request.resource.data.finderUid == request.auth.uid
@@ -124,7 +135,8 @@ service cloud.firestore {
                     && request.resource.data.studentName is string
                     && request.resource.data.studentName.size() > 1
                     && request.resource.data.registrationNumber is string
-                    && request.resource.data.registrationNumber.size() > 2;
+                    && request.resource.data.registrationNumber.size() > 2
+                    && matchesRegisteredStudent(request.resource.data);
       allow read: if isAdmin() || isSecurity();
       allow update, delete: if isAdmin();
     }

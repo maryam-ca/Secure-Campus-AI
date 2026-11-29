@@ -570,32 +570,49 @@ class _BookIssueSheetState extends ConsumerState<_BookIssueSheet> {
     );
     if (pickedDate == null || !mounted) return;
 
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_dueDate),
-    );
-    if (pickedTime == null || !mounted) return;
-
-    final combined = DateTime(
-      pickedDate.year,
-      pickedDate.month,
-      pickedDate.day,
-      pickedTime.hour,
-      pickedTime.minute,
-    );
-
-    if (combined.isBefore(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Due date/time must be in the future.')),
+    // Today: only times after the current time are accepted. The platform time
+    // picker cannot grey out slots, so an earlier time is refused and the picker
+    // reopens at the earliest allowed time. A future date allows any time.
+    DateTime? combined;
+    var initial = TimeOfDay.fromDateTime(_dueDate);
+    while (true) {
+      final now = DateTime.now();
+      final isToday = pickedDate.year == now.year &&
+          pickedDate.month == now.month &&
+          pickedDate.day == now.day;
+      final earliest = now.add(const Duration(minutes: 1));
+      if (isToday) {
+        final candidate = DateTime(now.year, now.month, now.day, initial.hour, initial.minute);
+        if (!candidate.isAfter(now)) initial = TimeOfDay.fromDateTime(earliest);
+      }
+      final pickedTime = await showTimePicker(context: context, initialTime: initial);
+      if (pickedTime == null || !mounted) return;
+      final candidate = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        pickedTime.hour,
+        pickedTime.minute,
       );
-      return;
+      if (candidate.isAfter(DateTime.now())) {
+        combined = candidate;
+        break;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Due time must be after the current time. Pick a later time.')),
+      );
+      initial = TimeOfDay.fromDateTime(DateTime.now().add(const Duration(minutes: 1)));
     }
 
-    setState(() => _dueDate = combined);
+    setState(() => _dueDate = combined!);
   }
 
   Future<void> _issue() async {
     if (_foundStudent == null) return;
+    if (!_dueDate.isAfter(DateTime.now())) {
+      setState(() => _error = 'Due time must be after the issue time. Pick a later due date/time.');
+      return;
+    }
     setState(() {
       _submitting = true;
       _error = null;

@@ -8,6 +8,12 @@ from app import service
 from app.service import FINAL, decide_alert
 
 
+@pytest.fixture(autouse=True)
+def _fixed_threshold(monkeypatch):
+    # these tests check the alert logic with a 10-minute window, whatever .env says
+    monkeypatch.setattr(service.settings, "ALERT_THRESHOLD_MINUTES", 10.0)
+
+
 @pytest.mark.parametrize("eta,final_sent,expected", [
     (30, False, None),     # too far: nothing
     (20.0, False, None),   # no 20-minute alert any more

@@ -161,7 +161,7 @@ class AdminBusScreen extends ConsumerWidget {
                                     context,
                                     title: 'Remove bus assignment?',
                                     message: '${a.studentName} will no longer see this bus or get the '
-                                        'the 10-minute arrival alert for ${a.stopName}.',
+                                        'the 1-minute arrival alert for ${a.stopName}.',
                                     confirmLabel: 'Remove',
                                   );
                                   if (confirmed) {

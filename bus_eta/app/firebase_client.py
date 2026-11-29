@@ -109,7 +109,7 @@ _COPY = {
     "final": {
         "type": "BUS_10_MIN",
         "title": "Bus Arriving Soon",
-        "message": "Your campus bus is about {eta} minutes from your stop ({stop}). Head to your pickup point now.",
+        "message": "Your campus bus is about {eta} minute(s) from your stop ({stop}). Head to your pickup point now.",
         "push": "Bus is about {eta} min from {stop} - head to your stop now.",
     },
 }

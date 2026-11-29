@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/card_photo_check.dart';
 import '../../core/utils/lost_card_match.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -38,6 +39,7 @@ class _FoundCardReportScreenState extends ConsumerState<FoundCardReportScreen> {
   final _description = TextEditingController();
   DateTime _foundAt = DateTime.now();
   Uint8List? _photo;
+  String? _photoPath;
   bool _submitting = false;
   bool _submitted = false;
   String? _error;
@@ -73,11 +75,28 @@ class _FoundCardReportScreenState extends ConsumerState<FoundCardReportScreen> {
       }
       setState(() {
         _photo = bytes;
+        _photoPath = picked.path;
         _error = null;
       });
     } catch (_) {
       setState(() => _error = 'Could not open the camera or the gallery.');
     }
+  }
+
+  /// Why the attached photo cannot be sent, or null if it shows the card with
+  /// the registration number typed above.
+  Future<String?> _photoProblem() async {
+    final read = ref.read(photoTextReaderProvider);
+    if (read == null) {
+      return 'A card photo can only be checked in the phone app. Remove the photo to send the report.';
+    }
+    try {
+      if (textShowsRegistration(await read(_photoPath!), _regNo.text)) return null;
+    } catch (_) {
+      return 'The photo could not be checked. Please take it again.';
+    }
+    return 'Report not sent: this photo does not show a card with this registration number. '
+        'Take a clear photo of the card, or remove the photo.';
   }
 
   Future<void> _submit() async {
@@ -88,13 +107,21 @@ class _FoundCardReportScreenState extends ConsumerState<FoundCardReportScreen> {
     });
 
     try {
+      if (_photo != null) {
+        final problem = await _photoProblem();
+        if (problem != null) {
+          if (mounted) setState(() => _error = problem);
+          return;
+        }
+      }
+
       final db = FirebaseFirestore.instance;
       final reportRef = db.collection('lostCardReports').doc();
       final batch = db.batch();
       batch.set(reportRef, {
         'finderUid': FirebaseAuth.instance.currentUser?.uid,
         'hasPhoto': _photo != null,
-        'studentName': _studentName.text.trim(),
+        'studentName': _studentName.text.trim().replaceAll(RegExp(r'\s+'), ' '),
         'registrationNumber': normalizeRegistration(_regNo.text),
         'status': 'OPEN',
         'location': _location.text.trim(),
@@ -113,6 +140,12 @@ class _FoundCardReportScreenState extends ConsumerState<FoundCardReportScreen> {
       await batch.commit();
       setState(() => _submitted = true);
       await ref.read(authServiceProvider).signOut();
+    } on FirebaseException catch (e) {
+      // the security rules refuse a name and number that are not one student's
+      setState(() => _error = e.code == 'permission-denied'
+          ? 'Report not sent: the name and registration number do not match any registered student. '
+              'Check both against the card.'
+          : 'Could not submit the report: $e');
     } catch (e) {
       setState(() => _error = 'Could not submit the report: $e');
     } finally {
