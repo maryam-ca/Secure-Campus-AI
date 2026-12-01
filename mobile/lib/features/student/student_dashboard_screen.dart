@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/portal_nav.dart';
 import '../../core/widgets/portal_shell.dart';
 import '../../providers/student_providers.dart';
+import 'widgets/bus_alert_popup.dart';
 import 'widgets/bus_assignment_section.dart';
 import 'widgets/courses_section.dart';
 import 'widgets/library_section.dart';
@@ -41,7 +42,9 @@ class StudentDashboardScreen extends ConsumerWidget {
 
     void openTab(int i) => ref.read(studentPageProvider.notifier).state = StudentPage.all[i];
 
-    return PortalShell(
+    return BusAlertPopup(
+      onOpenAlerts: () => openTab(StudentPage.all.indexOf(StudentPage.alerts)),
+      child: PortalShell(
       roleLabel: 'Student',
       selection: studentPageProvider,
       nav: PortalNav(
@@ -101,6 +104,7 @@ class StudentDashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

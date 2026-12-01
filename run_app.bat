@@ -4,8 +4,8 @@ REM
 REM   .\run_app.bat                    phone if one is connected, otherwise Chrome
 REM   .\run_app.bat -d chrome          pick a device yourself (see: flutter devices)
 REM
-REM It (1) starts the account service in its own window if it is not already
-REM running, (2) picks the connected phone (or Chrome), and (3) runs the app from
+REM It (1) starts the account service and the bus alert service in their own
+REM windows if they are not already running, (2) picks the connected phone (or Chrome), and (3) runs the app from
 REM the mobile\ folder. Do NOT type plain "flutter run" in the project root: the
 REM Flutter app lives in mobile\, and from the root Flutter walks up to an
 REM unrelated project in your user folder and builds that one instead.
@@ -20,7 +20,12 @@ REM ---- 1. the account service (port 8000) ----
 set "SVC=down"
 for /f %%R in ('powershell -NoProfile -Command "try { $r = Invoke-RestMethod http://127.0.0.1:8000/health -TimeoutSec 3; if ($r.service -eq 'iris_ai') { 'ok' } else { 'other' } } catch { 'down' }"') do set "SVC=%%R"
 
-if "%SVC%"=="ok" goto device
+if not "%SVC%"=="ok" goto notok
+REM the account service is already up; the bus alert service may still be closed
+call "%~dp0start_bus.bat"
+goto device
+
+:notok
 if "%SVC%"=="other" goto other
 
 echo Starting the SecureCampus services in a new window...

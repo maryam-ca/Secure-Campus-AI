@@ -11,8 +11,7 @@ if not exist .env (
     exit /b 1
 )
 
-echo == Starting bus_eta job in a new window ==
-start "SecureCampus bus_eta" cmd /k "cd bus_eta && call .venv\Scripts\activate.bat && python -m app.main"
+call "%~dp0start_bus.bat"
 
 echo == Starting overdue_checker in a new window ==
 start "SecureCampus overdue_checker" cmd /k "cd overdue_checker && call .venv\Scripts\activate.bat && python -m app.main"
