@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/app_user.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/portal_reload.dart';
 import '../theme/app_theme.dart';
 import 'animated_shield_logo.dart';
 import 'portal_module_page.dart';
@@ -29,12 +30,16 @@ class PortalShell extends ConsumerWidget {
   /// finish what it must, e.g. the driver ending a live trip.
   final Future<void> Function()? onBeforeSignOut;
 
+  /// Shows the Reload button and allows pull to refresh.
+  final bool reloadable;
+
   const PortalShell({
     super.key,
     required this.nav,
     required this.selection,
     required this.roleLabel,
     this.onBeforeSignOut,
+    this.reloadable = true,
   });
 
   @override
@@ -49,6 +54,10 @@ class PortalShell extends ConsumerWidget {
     final item = nav.byId(selectedId);
     final isHome = landing == null && item.id == nav.home.id;
     final group = landing ?? nav.groupOf(item.id);
+
+    final page = landing != null
+        ? PortalModulePage(group: landing, onOpen: go)
+        : KeyedSubtree(key: ValueKey(item.id), child: item.screen!);
 
     final sidebar = Material(
       color: AppColors.cardBackground,
@@ -137,6 +146,18 @@ class PortalShell extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (reloadable)
+            IconButton(
+              key: const ValueKey('reload-button'),
+              tooltip: 'Reload',
+              icon: const Icon(Icons.refresh),
+              onPressed: () {
+                reloadPortalData(ref);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Reloaded'), duration: Duration(seconds: 1)),
+                );
+              },
+            ),
           if (!isHome)
             IconButton(
               key: const ValueKey('home-button'),
@@ -162,9 +183,17 @@ class PortalShell extends ConsumerWidget {
               onGo: go,
             ),
           Expanded(
-            child: landing != null
-                ? PortalModulePage(group: landing, onOpen: go)
-                : KeyedSubtree(key: ValueKey(item.id), child: item.screen!),
+            child: !reloadable
+                ? page
+                : RefreshIndicator(
+                    // Any vertical list on the page, also one inside tabs.
+                    notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+                    onRefresh: () async {
+                      reloadPortalData(ref);
+                      await Future<void>.delayed(const Duration(milliseconds: 600));
+                    },
+                    child: page,
+                  ),
           ),
         ],
       ),

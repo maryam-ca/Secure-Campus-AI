@@ -2,11 +2,11 @@
 One polling cycle of the bus ETA job: read the driver's live location,
 and for every student assigned to this bus with a registered stop,
 compute ETA and send ONE in-app alert per trip: "Head to your stop", when the
-bus is about ALERT_THRESHOLD_MINUTES (1) away.
+bus is about ALERT_THRESHOLD_MINUTES (0.5 = 30 s) away.
 
 It is sent at most once per student per trip (dedupe field `alertFinalTripId`
 on the busAssignments doc; the legacy `lastAlertTripId` is still honoured).
-If the first reading for a student is already inside the 1-minute window
+If the first reading for a student is already inside the 30-second window
 (e.g. the driver started the trip late), the alert is sent at once.
 """
 

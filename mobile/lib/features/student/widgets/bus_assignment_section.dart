@@ -74,7 +74,7 @@ class BusAssignmentSection extends ConsumerWidget {
                   BusStatusBanner(assignment: assignment),
                   const SizedBox(height: 12),
                   const Text(
-                    "You'll get one alert about 1 minute before the bus reaches your stop.",
+                    "You'll get one alert about 30 seconds before the bus reaches your stop.",
                     style: TextStyle(color: AppColors.bodyText, fontSize: 12.5),
                   ),
                 ],

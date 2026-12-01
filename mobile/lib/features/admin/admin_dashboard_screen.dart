@@ -42,9 +42,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     final counts = catalogCounts(books, loans);
     final name = ref.watch(currentAppUserProvider).valueOrNull?.name;
 
-    return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(dashboardStatsProvider),
-      child: statsAsync.when(
+    return statsAsync.when(
         loading: () => ListView(
           children: const [
             SizedBox(height: 160),
@@ -200,7 +198,6 @@ class AdminDashboardScreen extends ConsumerWidget {
             },
           );
         },
-      ),
     );
   }
 }

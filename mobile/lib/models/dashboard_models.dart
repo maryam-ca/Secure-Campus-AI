@@ -17,7 +17,7 @@ class BusAssignmentModel {
   /// A status older than this is treated as stale (the service stopped).
   static const staleAfter = Duration(minutes: 3);
 
-  /// Same threshold the service uses for its one alert.
+  /// The service alerts 30 seconds before; ETAs are whole minutes, so 1 here.
   static const headOutMinutes = 1;
 
   final String busId;

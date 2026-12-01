@@ -319,7 +319,7 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
                                                 context,
                                                 title: 'End this trip?',
                                                 message: 'Location sharing will stop and students will stop '
-                                                    'getting the 1-minute bus alert for this trip.',
+                                                    'getting the 30-second bus alert for this trip.',
                                                 confirmLabel: 'End Trip',
                                               );
                                               if (confirmed) await _stopTrip();
@@ -344,6 +344,7 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
     return PortalShell(
       roleLabel: 'Driver',
       selection: _driverPageProvider,
+      reloadable: false, // the trip page is live by itself
       // Signing out must not leave a live trip behind.
       onBeforeSignOut: _stopTrip,
       nav: PortalNav(

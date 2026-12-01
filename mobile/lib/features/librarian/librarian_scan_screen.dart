@@ -205,6 +205,7 @@ class _LibrarianScanScreenState extends ConsumerState<LibrarianScanScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true, // a tall sheet stays below the status bar
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -243,9 +244,12 @@ class _LibrarianScanScreenState extends ConsumerState<LibrarianScanScreen> {
     return Container(
       width: double.infinity,
       color: AppColors.background,
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      // Centred, and scrollable when the keyboard leaves too little room.
+      alignment: Alignment.center,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+        child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           const AnimatedShieldLogo(size: 72),
           const SizedBox(height: 18),
@@ -370,6 +374,7 @@ class _LibrarianScanScreenState extends ConsumerState<LibrarianScanScreen> {
             ),
           ],
         ],
+      ),
       ),
     );
   }
@@ -654,12 +659,15 @@ class _BookIssueSheetState extends ConsumerState<_BookIssueSheet> {
           children: [
             Icon(icon, size: 17, color: AppColors.primaryBlueDark),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.primaryBlueDark,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.primaryBlueDark,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
@@ -671,7 +679,9 @@ class _BookIssueSheetState extends ConsumerState<_BookIssueSheet> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    return Padding(
+    // Scrollable: with the keyboard open and a long student list the sheet is
+    // taller than the space left on a phone.
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 22,
         right: 22,
