@@ -31,6 +31,11 @@ abstract class DriverLocationSource {
   /// the background, and a fix is delivered every ~10 seconds even when the
   /// bus is standing still.
   Stream<Position> positions();
+
+  /// One fresh reading right now, or null if none could be taken. The stream
+  /// alone can stay silent (a browser sends nothing while the bus stands
+  /// still), and then students would see no trip at all.
+  Future<Position?> current();
 }
 
 class GeolocatorLocationSource implements DriverLocationSource {
@@ -69,6 +74,17 @@ class GeolocatorLocationSource implements DriverLocationSource {
         : const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 0);
     return Geolocator.getPositionStream(locationSettings: settings);
   }
+
+  @override
+  Future<Position?> current() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)),
+      );
+    } catch (_) {
+      return null; // the "no GPS" warning on screen covers this
+    }
+  }
 }
 
 final driverLocationSourceProvider = Provider<DriverLocationSource>((ref) => const GeolocatorLocationSource());
@@ -96,6 +112,11 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
   String? _error;
   String? _notice;
   bool _writeFailing = false;
+  DateTime? _lastAttempt; // last time a location was sent or asked for
+  bool _reading = false;
+
+  /// How long without a location before the app asks the GPS itself.
+  static const _askEvery = Duration(seconds: 10);
 
   @override
   void initState() {
@@ -172,29 +193,7 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
     }
 
     _positionSub = ref.read(driverLocationSourceProvider).positions().listen(
-      (position) async {
-        // A fix that arrives after the trip was ended must not re-mark it live.
-        if (_tripState != _TripState.active) return;
-        _lastPosition = position;
-        _lastFix = ref.read(driverClockProvider)();
-        try {
-          await repo.pushLocation(
-            busId: _busId!,
-            lat: position.latitude,
-            lng: position.longitude,
-            tripActive: true,
-            tripId: _tripId!,
-          );
-          if (_writeFailing && mounted) setState(() {
-            _writeFailing = false;
-            _error = null;
-          });
-        } catch (e) {
-          _writeFailing = true;
-          if (mounted) setState(() => _error = friendlyDriverError(e));
-        }
-        if (mounted) setState(() {});
-      },
+      _send,
       onError: (Object e) {
         // GPS trouble does not end the trip: the warning below tells the driver,
         // and the fix resumes by itself when GPS comes back.
@@ -204,9 +203,51 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
 
     _tripStartedAt = ref.read(driverClockProvider)();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = ref.read(driverClockProvider)());
+      if (!mounted) return;
+      setState(() => _now = ref.read(driverClockProvider)());
+      final last = _lastAttempt;
+      if (last != null && _now.difference(last) >= _askEvery) unawaited(_readNow());
     });
-    if (mounted) setState(() => _tripState = _TripState.active);
+    if (mounted) {
+      setState(() => _tripState = _TripState.active);
+      unawaited(_readNow()); // students see the trip at once
+    }
+  }
+
+  Future<void> _readNow() async {
+    if (_reading || _tripState != _TripState.active) return;
+    _reading = true;
+    _lastAttempt = ref.read(driverClockProvider)();
+    final position = await ref.read(driverLocationSourceProvider).current();
+    _reading = false;
+    if (position != null && mounted) await _send(position);
+  }
+
+  Future<void> _send(Position position) async {
+    // A fix that arrives after the trip was ended must not re-mark it live.
+    if (_tripState != _TripState.active) return;
+    _lastPosition = position;
+    _lastFix = ref.read(driverClockProvider)();
+    _lastAttempt = _lastFix;
+    try {
+      await ref.read(driverRepositoryProvider).pushLocation(
+            busId: _busId!,
+            lat: position.latitude,
+            lng: position.longitude,
+            tripActive: true,
+            tripId: _tripId!,
+          );
+      if (_writeFailing && mounted) {
+        setState(() {
+          _writeFailing = false;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      _writeFailing = true;
+      if (mounted) setState(() => _error = friendlyDriverError(e));
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _stopTrip() async {

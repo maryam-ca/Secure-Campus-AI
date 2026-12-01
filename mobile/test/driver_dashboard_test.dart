@@ -73,6 +73,11 @@ class _FakeSource implements DriverLocationSource {
 
   @override
   Stream<Position> positions() => controller.stream;
+
+  Position? now;
+
+  @override
+  Future<Position?> current() async => now;
 }
 
 Position _fix(double lat, double lng) => Position(
@@ -170,6 +175,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.events, ['arm', 'stopped']);
     expect(find.text('Start Trip'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('the location is sent at once and again while the GPS stream is silent', (tester) async {
+    final repo = _FakeRepo();
+    final source = _FakeSource()..now = _fix(33.78, 72.35);
+    await _pump(tester, repo, source);
+    await tester.tap(find.text('Start Trip'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(repo.fixes, [(33.78, 72.35)]); // no stream fix was needed
+
+    _clockNow = _clockNow.add(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.fixes, hasLength(1)); // not before 10 seconds
+
+    _clockNow = _clockNow.add(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(repo.fixes, hasLength(2));
     await _unmount(tester);
   });
 
