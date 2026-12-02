@@ -64,7 +64,7 @@ class BackendApiService {
             headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
             body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 90));
     } catch (_) {
       throw BackendApiException(await unreachableReason());
     }
